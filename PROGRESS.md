@@ -8,6 +8,7 @@
 - [x] GitHub に public リポジトリを作成
 - [x] `go mod init`、CLI のエントリポイント、Makefile、`.gitignore`
 - [x] 各ディレクトリの `CLAUDE.md` と `PROGRESS.md`
+- [x] ツールのバージョン指定(`mise.toml`)、CI、PR 用の skill(create-pr、code-reviewer)
 - [ ] カーリル図書館API のアプリケーションキーを申請
 - [ ] 楽天ウェブサービスのアプリ ID を登録
 - [ ] API キーの渡し方を決める(環境変数、`.env`、設定ファイルなど)

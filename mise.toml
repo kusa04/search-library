@@ -1,0 +1,4 @@
+# ツールのバージョン。手元と CI(.github/workflows/ci.yml)の両方がここに従う。
+[tools]
+go = "1.27.5"
+golangci-lint = "2.15.0"
