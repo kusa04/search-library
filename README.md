@@ -25,6 +25,7 @@ make lint   # golangci-lint
 ```
 cmd/search-library/  CLI のエントリポイント
 docs/plan.md         アプリ案
+PROGRESS.md          全体のロードマップ(チェックリスト)
 ```
 
 ## API キー
