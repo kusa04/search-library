@@ -7,11 +7,12 @@ Go の goroutine と channel を学ぶための個人開発。
 
 ## 必要なもの
 
-- Go 1.24 以上
+- Go と golangci-lint。バージョンは `mise.toml` にあり、[mise](https://mise.jdx.dev/) を使っていれば `mise install` で揃う
 
 ## 使い方
 
 ```sh
+make check  # 整形・vet・lint・テストをまとめて(CI と同じ)
 make run    # 実行
 make build  # bin/search-library にビルド
 make test   # テスト(-race 付き)
@@ -25,6 +26,7 @@ make lint   # golangci-lint
 ```
 cmd/search-library/  CLI のエントリポイント
 docs/plan.md         アプリ案
+PROGRESS.md          全体のロードマップ(チェックリスト)
 ```
 
 ## API キー
