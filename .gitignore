@@ -1,0 +1,28 @@
+# ビルド成果物
+/bin/
+/search-library
+*.exe
+*.test
+*.out
+coverage.*
+
+# モバイル向けビルド(Fyne)
+*.apk
+*.aab
+*.ipa
+*.app/
+
+# API キーなどの秘密情報
+.env
+.env.*
+!.env.example
+
+# ローカルに保存するアプリのデータ
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / エディタ
+.DS_Store
+.idea/
+.vscode/
