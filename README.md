@@ -27,6 +27,7 @@ src/                 Zig のソース(起点は main.zig)
 build.zig            ビルドの定義
 docs/plan.md         アプリ案
 PROGRESS.md          全体のロードマップ(チェックリスト)
+LEARNED.md           Zig の学習ログ
 ```
 
 ## API キー
