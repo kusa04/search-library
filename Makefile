@@ -1,4 +1,9 @@
-.PHONY: run build test fmt fmt-check check
+.PHONY: setup run build test fmt fmt-check check
+
+# clone したあとに 1 回だけ実行する。git の hook(.githooks/)を有効にし、いまの worktree を準備する
+setup:
+	git config core.hooksPath .githooks
+	./scripts/setup-worktree.sh
 
 run:
 	zig build run

@@ -12,6 +12,7 @@ Zig の並行処理(`std.Io`)とメモリ管理を学ぶための個人開発。
 ## 使い方
 
 ```sh
+make setup  # clone 後に 1 回だけ。git の hook を有効にし、mise.toml を trust する
 make check  # 整形・ビルド・テストをまとめて(CI と同じ)
 make run    # 実行
 make build  # zig-out/bin/search-library にビルド

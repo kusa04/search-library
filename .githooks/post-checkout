@@ -1,0 +1,10 @@
+#!/bin/sh
+# ブランチを切り替えたとき、worktree を作ったとき(git worktree add)に git が呼ぶ。
+# 有効にする: make setup(git config core.hooksPath .githooks を設定する)
+#
+# 引数: $1 = 切り替え前の HEAD、$2 = 切り替え後の HEAD、$3 = 1 ならブランチの切り替え、0 ならファイル単位の checkout
+[ "$3" = "1" ] || exit 0
+
+root="$(git rev-parse --show-toplevel)"
+[ -x "$root/scripts/setup-worktree.sh" ] || exit 0
+exec "$root/scripts/setup-worktree.sh" "$root"

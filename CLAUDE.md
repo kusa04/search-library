@@ -14,6 +14,7 @@ ISBN から近隣の図書館の蔵書状況と通販の価格を横断チェッ
 ## コマンド
 
 ```sh
+make setup  # clone 後に 1 回だけ。git の hook を有効にし、mise.toml を trust する
 make run    # 実行
 make build  # zig-out/bin/search-library にビルド
 make test   # テスト(ThreadSanitizer 付き)
@@ -32,6 +33,9 @@ src/                 Zig のソース(起点は main.zig)
 build.zig            ビルドの定義(run / test のステップ)
 build.zig.zon        パッケージの定義(名前、Zig の最低バージョン、依存)
 docs/                アプリ案などのドキュメント
+scripts/             開発用のシェルスクリプト(worktree の準備)
+.githooks/           git の hook(`make setup` で有効になる)
+orca.yaml            Orca が worktree を作ったときに実行する setup の定義
 .claude/skills/      このリポジトリ用の skill(create-pr、code-reviewer)
 .github/workflows/   CI
 mise.toml            ツールのバージョン
