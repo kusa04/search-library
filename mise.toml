@@ -1,4 +1,5 @@
 # ツールのバージョン。手元と CI(.github/workflows/ci.yml)の両方がここに従う。
+# Zig は 1.0 前でバージョンごとに標準ライブラリが変わるため、上げるときは build.zig.zon の
+# minimum_zig_version も合わせ、リリースノートを読む。
 [tools]
-go = "1.27.5"
-golangci-lint = "2.15.0"
+zig = "0.17.1"

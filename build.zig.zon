@@ -1,0 +1,13 @@
+.{
+    .name = .search_library,
+    .version = "0.0.0",
+    // パッケージを一意に識別する値。zig が生成したもので、変更しない
+    .fingerprint = 0x2c517726dde79cb9,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}

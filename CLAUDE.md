@@ -1,11 +1,11 @@
 # search-library
 
-ISBN から近隣の図書館の蔵書状況と通販の価格を横断チェックするアプリ。Go 製。
+ISBN から近隣の図書館の蔵書状況と通販の価格を横断チェックするアプリ。Zig 製(当初は Go で始め、実装に入る前に Zig へ切り替えた)。
 構想は [docs/plan.md](docs/plan.md)、進み具合は [PROGRESS.md](PROGRESS.md) を参照。
 
 ## このプロジェクトの目的
 
-個人開発を通じて、リポジトリの持ち主自身が学習すること。主な学習対象は goroutine / channel / `context` などの Go の並行処理。
+個人開発を通じて、リポジトリの持ち主自身が学習すること。主な学習対象は Zig の並行処理(`std.Io` の `async` / `Group` / `Queue` / `Select`、キャンセル、タイムアウト)と、手動のメモリ管理。
 
 - 実装は持ち主が書く。Claude は頼まれない限りコードを代わりに書かない
 - Claude の役割は、ヒント・説明・レビュー・調査の補助。基本は `/mentor` で進める
@@ -15,20 +15,22 @@ ISBN から近隣の図書館の蔵書状況と通販の価格を横断チェッ
 
 ```sh
 make run    # 実行
-make build  # bin/search-library にビルド
-make test   # テスト(-race 付き)
-make vet    # go vet
-make fmt    # gofmt
-make lint   # golangci-lint
-make check  # 整形・vet・lint・テストをまとめて(CI と同じ)
+make build  # zig-out/bin/search-library にビルド
+make test   # テスト(ThreadSanitizer 付き)
+make fmt    # zig fmt
+make check  # 整形・ビルド・テストをまとめて(CI と同じ)
 ```
 
-Go と golangci-lint のバージョンは `mise.toml` で決めている。
+Zig のバージョンは `mise.toml` で決めている(`build.zig.zon` の `minimum_zig_version` も同じ値にする)。
+
+Zig は 1.0 前で、バージョンごとに標準ライブラリが変わる。API を説明・レビューするときは記憶に頼らず、手元の標準ライブラリのソース(`zig env` の `std_dir`)で確かめる。
 
 ## 構成
 
 ```
-cmd/search-library/  CLI のエントリポイント
+src/                 Zig のソース(起点は main.zig)
+build.zig            ビルドの定義(run / test のステップ)
+build.zig.zon        パッケージの定義(名前、Zig の最低バージョン、依存)
 docs/                アプリ案などのドキュメント
 .claude/skills/      このリポジトリ用の skill(create-pr、code-reviewer)
 .github/workflows/   CI
@@ -38,7 +40,7 @@ PROGRESS.md          全体のロードマップ(チェックリスト)
 
 ## PR
 
-PR の作成は create-pr skill(`/create-pr`)で行う。手元レビュー、push、PR 作成、CI の見張り、マージまでを一続きで進める。Go の実装に対する指摘は Claude が直さず、持ち主に渡す。
+PR の作成は create-pr skill(`/create-pr`)で行う。手元レビュー、push、PR 作成、CI の見張り、マージまでを一続きで進める。Zig の実装に対する指摘は Claude が直さず、持ち主に渡す。
 
 ## ルール
 

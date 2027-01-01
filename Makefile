@@ -1,27 +1,22 @@
-.PHONY: run build test vet fmt fmt-check lint check
+.PHONY: run build test fmt fmt-check check
 
 run:
-	go run ./cmd/search-library
+	zig build run
 
+# zig-out/bin/search-library にビルドする
 build:
-	go build -o bin/search-library ./cmd/search-library
+	zig build
 
-# -race で goroutine 間のデータ競合を検出する
+# ThreadSanitizer 付きで回し、スレッド間のデータ競合を検出する(build.zig で有効にしている)
 test:
-	go test -race ./...
-
-vet:
-	go vet ./...
+	zig build test --summary all
 
 fmt:
-	gofmt -l -w .
+	zig fmt .
 
 # 整形されていないファイルがあれば、その一覧を出して失敗する
 fmt-check:
-	@out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "gofmt が必要なファイル:"; echo "$$out"; exit 1; fi
+	zig fmt --check .
 
-lint:
-	golangci-lint run
-
-# push の前にまとめて確認する。CI も同じ 4 つを回す
-check: fmt-check vet lint test
+# push の前にまとめて確認する。CI も同じ 3 つを回す
+check: fmt-check build test

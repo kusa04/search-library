@@ -5,7 +5,7 @@
 本のISBNを入力(将来的にはバーコード読み取り)すると、近隣の複数図書館の蔵書状況と通販の価格を同時に調べ、結果を届いた順に表示するモバイルアプリ。
 
 - **解決したいこと**: 「借りられるなら買わない」を数秒で判断できるようにする
-- **技術的なねらい**: Goのgoroutineとchannelを、並行処理が自然に必要になる題材で使う
+- **技術的なねらい**: Zigの並行処理(`std.Io`)と手動のメモリ管理を、並行処理が自然に必要になる題材で使う(当初はGoのgoroutineとchannelを学ぶ案だったが、実装に入る前にZigへ切り替えた)
 - **対象**: 個人開発、まずは自分用
 
 ## データ元
@@ -42,13 +42,32 @@
 
 ### 基本方針
 
-- データ元ごとにgoroutineを1つ立てる(fan-out)
-- 結果は1本のchannelに集約する(fan-in)
-- 画面側はchannelを読み、該当する欄だけ更新する
+- データ元ごとにtaskを1つ立てる(fan-out)
+- 結果は1本のキューに集約する(fan-in)
+- 画面側はキューを読み、該当する欄だけ更新する
 - 全体にタイムアウトをかけ、遅いデータ元は切り捨てる
-- 次の検索が始まったら、前の検索はcontextでキャンセルする
+- 次の検索が始まったら、前の検索はキャンセルする
 
-### コアのイメージ
+### Goの部品とZigの部品の対応
+
+下の「コアのイメージ」と「カーリルのポーリング」は、Goで書く予定だったころのスケッチ。設計の考え方はそのまま使い、Zig(0.17、`std.Io`)では次の部品に置き換えて自分で書く。
+
+| Goのスケッチ | Zigで当たるもの | 違い |
+| --- | --- | --- |
+| `go func()` | `io.async` / `io.concurrent` | 戻り値の `Future` を必ず `await` か `cancel` する。`async` は並行に動く保証がなく、`concurrent` は保証する代わりに失敗しうる |
+| `sync.WaitGroup` | `Io.Group` | まとめて `await` / `cancel` できる |
+| `chan Result` | `Io.Queue(Result)` | バッファは呼ぶ側が渡す。`close` すると受信側に `error.Closed` が返る |
+| `select` | `Io.Select` | 複数のtaskのうち先に終わったものを受け取る。Goの `select` と同じ形ではない |
+| `context` のキャンセル | `Future.cancel` / `Group.cancel` | 値を引き回さない。taskは次のIo呼び出しで `error.Canceled` を受け取るので、握りつぶさず上に返す |
+| `context.WithTimeout` | `Io.Timeout`、期限で `cancel` するtask | 決まった書き方を探すところから |
+| `time.NewTicker` | `io.sleep` | 待っている間もキャンセルが届く |
+| `any` の `Data` | tagged union | データ元ごとの型をコンパイル時に決める |
+| `Source` インターフェース | 関数ポインタを持つ構造体、tagged union、`anytype` など | interfaceがないので表現方法を選ぶ |
+| GCに任せる | allocatorを引数で受け取り、`defer` / `errdefer` で解放 | キューに入れた結果を誰が解放するかを決める必要がある |
+
+Zigは1.0前で標準ライブラリが変わるので、使う前に手元のソース(`zig env` の `std_dir` にある `Io.zig`)で確かめる。
+
+### コアのイメージ(Go版のスケッチ)
 
 ```go
 type Result struct {
@@ -84,7 +103,7 @@ func Search(ctx context.Context, isbn string, sources []Source) <-chan Result {
 }
 ```
 
-### カーリルのポーリング
+### カーリルのポーリング(Go版のスケッチ)
 
 ```go
 func (c *Calil) Fetch(ctx context.Context, isbn string, out chan<- Result) {
@@ -115,29 +134,31 @@ func (c *Calil) Fetch(ctx context.Context, isbn string, out chan<- Result) {
 
 ### 学べること
 
-- `select` とtickerによるポーリング
-- `context` でのタイムアウトとキャンセル
-- `sync.WaitGroup` とchannelのクローズ
-- 送信側がブロックしたまま残らない設計(goroutineリークの防止)
+- 間隔を空けたポーリングと、待っている間に届くキャンセル
+- タイムアウトとキャンセルの伝え方(`error.Canceled`)
+- `Io.Group` での待ち合わせと `Io.Queue` のクローズ
+- 送信側がブロックしたまま残らない設計(taskのリークの防止)
+- 並行処理をまたぐメモリの所有(誰が確保し、誰が解放するか)
 
 ## 技術スタック
 
-- **言語**: Go
-- **コア**: 標準ライブラリ中心(`net/http`、`context`、`encoding/json`)
-- **UI**: Fyne(PC上でモバイル表示を試しながら開発できる)
+- **言語**: Zig(バージョンは `mise.toml`)
+- **コア**: 標準ライブラリ中心(`std.http.Client`、`std.Io`、`std.json`)
+- **UI**: 未定。Goでは Fyne を使う予定だったが、Zigには同等のものがない。Zigのコアを C ABI のライブラリにして UI を Swift / Kotlin で書く案、ZigのGUIライブラリを使う案などを、CLI版のあとで比べて決める
 - **保存**: 登録図書館と検索履歴をローカルに保存(JSONファイルまたはSQLite)
 
 ## 開発ステップ
 
 1. **CLI版**: `Search` を完成させ、ターミナルに結果を届いた順に表示
-2. **PC版GUI**: Fyneで3画面を作成
+2. **PC版GUI**: UIの方針を決めて3画面を作成
 3. **モバイルビルド**: Android / iOS向けにビルドして実機確認
 4. **バーコード読み取り**: カメラ部分を追加
 5. **仕上げ**: 履歴、お気に入り、エラー表示の改善
 
 ## 課題と注意点
 
-- **バーコード読み取り**: Goだけで作るUIではカメラの扱いが難所。まず手入力で完成させ、必要になったらカメラ部分だけネイティブで書く
+- **バーコード読み取り**: カメラの扱いが難所。まず手入力で完成させ、UIの方針に合わせてカメラ部分をネイティブで書く
+- **Zigのバージョン**: 1.0前で、バージョンを上げると標準ライブラリの書き方が変わることがある。上げるときはリリースノートを読む
 - **iOSビルド**: Macが必要
 - **APIキーの扱い**: アプリに埋め込むと取り出される可能性がある。自分用なら設定画面で入力する形が安全
 - **利用規約**: 各APIの利用条件(クレジット表記、用途の制限、リクエスト上限)を公開前に確認する
@@ -157,4 +178,4 @@ func (c *Calil) Fetch(ctx context.Context, isbn string, out chan<- Result) {
 - openBD: https://openbd.jp/
 - 楽天ブックス系API一覧: https://webservice.rakuten.co.jp/document
 - 国立国会図書館サーチ 書影API: https://ndlsearch.ndl.go.jp/help/api/thumbnail
-- Go Wiki: Mobile: https://go.dev/wiki/Mobile
+- Zig の言語リファレンスと標準ライブラリ: https://ziglang.org/documentation/0.17.1/
