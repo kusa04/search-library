@@ -48,6 +48,19 @@ Concrete patterns that reviews miss, grouped by area. Each is something to look 
 - `http.Response.Body` not closed; `context.Background()` where the request context should propagate.
 - Returning a typed `nil` pointer as an `error` interface makes `err != nil` true.
 
+## Zig
+
+Zig is pre-1.0 and `std` changes between releases: check an API against the installed standard library source (`zig env` → `std_dir`) before claiming it is misused.
+
+- Memory allocated with no matching `free`/`deinit` on every path, or an early `return`/`try` between the allocation and its `defer`. On a fallible path the cleanup must be `errdefer`, and a plain `defer` must not free what the function returns.
+- A slice or pointer that outlives its owner: into an arena that is reset, a stack buffer, an `ArrayList` that may reallocate on append, or a parsed JSON value whose `deinit` has run.
+- Freeing with a different allocator than the one that allocated; unclear ownership when a value crosses a task or thread boundary (who frees it, and when).
+- `std.Io` tasks: a `Future` that is neither `await`ed nor `cancel`ed, or a `Group` that is never awaited or canceled (resource leak). A `Queue` that no path closes, so a `getOne` blocks forever.
+- `error.Canceled` swallowed (`catch {}`, `catch return`, mapped to another error): only the first cancelation point reports it, so dropping it loses the request. Also a loop with no cancelation point (no `Io` call) that therefore cannot be stopped.
+- A pointer to a stack local passed to `async`/`concurrent`/`std.Thread.spawn` whose frame returns before the task finishes.
+- Shared state touched from several tasks without an `Io.Mutex` or atomics; `catch unreachable` or `orelse unreachable` on something that can fail at run time; `undefined` read before it is written.
+- Integer casts (`@intCast`, `@truncate`) on external input; unchecked index into a response body or argument slice.
+
 ## Java / Kotlin
 
 - Java: `==` on `String` or boxed `Integer` outside the cache range. (Kotlin `==` is value equality; `===` is reference equality.)

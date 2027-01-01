@@ -1,4 +1,4 @@
-# 整形・vet・lint・テストの確認。手元の `make check` と同じ 4 つを回す。
+# 整形・ビルド・テストの確認。手元の `make check` と同じ 3 つを回す。
 name: CI
 
 on:
@@ -26,12 +26,9 @@ jobs:
       - name: 整形
         run: make fmt-check
       # 前のステップが落ちても回す(何が駄目かを 1 回の実行で全部知りたい)
-      - name: vet
+      - name: ビルド
         if: ${{ !cancelled() }}
-        run: make vet
-      - name: lint
-        if: ${{ !cancelled() }}
-        run: make lint
+        run: make build
       - name: テスト
         if: ${{ !cancelled() }}
         run: make test
