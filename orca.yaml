@@ -1,0 +1,5 @@
+# Orca(worktree を管理するアプリ)向けの設定。
+# scripts.setup は、Orca が worktree を新しく作った直後に、その worktree の中で実行される。
+# 中身は scripts/setup-worktree.sh に置き、git の hook(.githooks/post-checkout)と共用している。
+scripts:
+  setup: ./scripts/setup-worktree.sh
